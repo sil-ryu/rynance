@@ -1,0 +1,17 @@
+services:
+  api:
+    build: ./backend
+    ports:
+      - "3000:3000"
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env next to this file}
+      TOKEN_TTL: ${TOKEN_TTL:-30d}
+      KT_API_BASE_URL: ${KT_API_BASE_URL:-}
+      KT_CLIENT_ID: ${KT_CLIENT_ID:-}
+      KT_CLIENT_SECRET: ${KT_CLIENT_SECRET:-}
+    volumes:
+      - rynance-data:/data
+    restart: unless-stopped
+
+volumes:
+  rynance-data:

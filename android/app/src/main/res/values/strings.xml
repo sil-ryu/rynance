@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Rynance</string>
+    <string name="notification_channel_name">Rynance alerts</string>
+    <string name="notification_channel_description">Income allocations and low safe-spend warnings</string>
+</resources>

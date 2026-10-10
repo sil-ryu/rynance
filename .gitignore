@@ -1,0 +1,12 @@
+# Personal notes containing the real IBAN — keep them out of any remote
+draft.md
+
+# Secrets
+.env
+.env.local
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
