@@ -3,9 +3,12 @@ export interface Env {
   jwtSecret: Uint8Array;
   tokenTtl: string;
   kuveytTurk: {
+    identityUrl: string | undefined;
     baseUrl: string | undefined;
     clientId: string | undefined;
     clientSecret: string | undefined;
+    privateKeyPath: string | undefined;
+    redirectUri: string | undefined;
   };
 }
 
@@ -22,9 +25,12 @@ export function env(): Env {
     jwtSecret: new TextEncoder().encode(secret ?? "dev-only-insecure-secret-change-me"),
     tokenTtl: process.env.TOKEN_TTL ?? "30d",
     kuveytTurk: {
+      identityUrl: process.env.KT_IDENTITY_URL,
       baseUrl: process.env.KT_API_BASE_URL,
       clientId: process.env.KT_CLIENT_ID,
       clientSecret: process.env.KT_CLIENT_SECRET,
+      privateKeyPath: process.env.KT_PRIVATE_KEY_PATH,
+      redirectUri: process.env.KT_REDIRECT_URI,
     },
   };
   return cached;

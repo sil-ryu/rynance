@@ -19,6 +19,7 @@ All bodies are JSON. All endpoints except `/health`, `/auth/*` require `Authoriz
 - `UnlockStatus`: `PENDING` | `RELEASED` | `CANCELLED`
 - `Sleeve`: `SHORT` | `LONG`
 - `BankProvider`: `mock` | `kuveytturk`
+- `BankLink.status`: `ACTIVE` | `NEEDS_CONSENT` (a real bank link that has no valid bank login yet; connect or reconnect)
 - `Category`: `INCOME` | `GROCERIES` | `FOOD_DELIVERY` | `DINING` | `SHOPPING` | `TRANSPORT` | `BILLS` | `RENT` | `HEALTH` | `ENTERTAINMENT` | `GAMING` | `SUBSCRIPTIONS` | `TRAVEL` | `TRANSFER` | `EDUCATION` | `OTHER`
 
 ## Objects
@@ -107,7 +108,9 @@ higher `tripMaxPct`) are deferred 7 days and returned in `deferred`. Everything 
 | GET | `/bank/links` | – | `{ links: BankLink[] }` |
 | POST | `/bank/links` | `{ provider, iban }` | 201 `{ link }` (one active link per user; replaces existing) |
 | DELETE | `/bank/links/{id}` | – | `{ ok: true }` |
-| POST | `/bank/sync` | – | `{ imported: number, allocations: AllocationRun[] }` |
+| POST | `/bank/sync` | – | `{ imported: number, allocations: AllocationRun[] }` (409 when the link needs consent) |
+| POST | `/bank/kuveytturk/connect` | – | `{ authorizeUrl }`: open it in a browser to log in at the bank and approve |
+| GET | `/bank/kuveytturk/callback?code&state` | – | Bank redirect target (public). Returns an HTML page and stores sealed tokens on the link |
 
 ### Transactions & allocations
 | Method | Path | Body | Response |

@@ -6,6 +6,7 @@ import com.rynance.app.data.remote.dto.AllocationsResponse
 import com.rynance.app.data.remote.dto.AuthResponse
 import com.rynance.app.data.remote.dto.BankLinkResponse
 import com.rynance.app.data.remote.dto.BankLinksResponse
+import com.rynance.app.data.remote.dto.ConnectResponse
 import com.rynance.app.data.remote.dto.CreateBankLinkRequest
 import com.rynance.app.data.remote.dto.CreateUnlockRequest
 import com.rynance.app.data.remote.dto.DashboardResponse
@@ -77,6 +78,9 @@ interface RynanceApi {
 
     @POST("bank/sync")
     suspend fun syncBank(): SyncResponse
+
+    @POST("bank/kuveytturk/connect")
+    suspend fun connectKuveytTurk(): ConnectResponse
 
     // Transactions & allocations
     @GET("transactions")

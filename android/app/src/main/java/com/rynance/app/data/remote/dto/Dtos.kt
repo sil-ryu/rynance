@@ -202,6 +202,9 @@ data class BankLinkResponse(val link: BankLinkDto)
 data class OkResponse(val ok: Boolean)
 
 @Serializable
+data class ConnectResponse(val authorizeUrl: String)
+
+@Serializable
 data class SyncResponse(
     val imported: Int,
     val allocations: List<AllocationRunDto> = emptyList(),

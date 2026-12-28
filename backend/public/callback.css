@@ -1,0 +1,16 @@
+* { box-sizing: border-box; margin: 0; }
+body {
+  min-height: 100vh; display: grid; place-items: center; padding: 16px;
+  background: #0b0d10; color: #e8e1cf; font-family: ui-sans-serif, system-ui, sans-serif;
+}
+.plate {
+  max-width: 460px; width: 100%; padding: 32px 24px; background: #12161b;
+  border: 1px solid rgba(201, 164, 76, 0.55);
+  clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+}
+h1 { font-family: ui-serif, Georgia, serif; letter-spacing: 0.3em; text-transform: uppercase; font-weight: 500; }
+h1.ok { color: #4fd1a5; }
+h1.bad { color: #e5484d; }
+.divider { margin: 18px 0; text-align: center; color: #c9a44c; letter-spacing: 0.4em; }
+p { line-height: 1.6; }
+.hint { margin-top: 12px; color: #8a8f98; font-size: 0.9em; }

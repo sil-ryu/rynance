@@ -18,6 +18,8 @@ export interface SyncContext {
   since: Date | null;
   monthlyIncomeMinor: number;
   paydayDay: number;
+  /** Persist refreshed provider credentials (already sealed), or null when consent is gone. */
+  saveCredentials: (sealed: string | null) => void;
 }
 
 export interface BankProvider {

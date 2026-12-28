@@ -47,6 +47,8 @@ data class CodexUiState(
     val ibanTouched: Boolean = false,
     val linkBusy: Boolean = false,
     val syncing: Boolean = false,
+    /** Bank login URL waiting to be opened in the browser. */
+    val connectUrl: String? = null,
     val baseUrl: String = "",
     val defaultBaseUrl: String = "",
     val message: String? = null,
@@ -272,6 +274,21 @@ class CodexViewModel(
             }
         }
     }
+
+    /** Call only after the biometric gate succeeded. */
+    fun connectKuveytTurk() {
+        _state.update { it.copy(linkBusy = true) }
+        viewModelScope.launch {
+            when (val r = settingsRepo.connectKuveytTurk()) {
+                is ApiResult.Success -> _state.update {
+                    it.copy(linkBusy = false, connectUrl = r.data, message = "Log in at Kuveyt Türk, approve, then come back and tap Sync.")
+                }
+                is ApiResult.Failure -> _state.update { it.copy(linkBusy = false, message = r.error.message) }
+            }
+        }
+    }
+
+    fun connectUrlOpened() = _state.update { it.copy(connectUrl = null) }
 
     fun syncBank() {
         if (_state.value.syncing) return

@@ -69,16 +69,29 @@ export function listLinks(userId: string): BankLinkDto[] {
   return (db().prepare("SELECT * FROM bank_links WHERE user_id = ? ORDER BY created_at DESC").all(userId) as Row[]).map(toLink);
 }
 
-/** One active link per user: linking a new account replaces the previous one. */
-export function linkAccount(userId: string, provider: BankProviderId, rawIban: string): BankLinkDto {
+/**
+ * One link per user: linking a new account replaces the previous one.
+ * Real banks start as NEEDS_CONSENT until the OAuth connect flow stores credentials.
+ */
+export function linkAccount(userId: string, provider: BankProviderId, rawIban: string, sealedCredentials?: string): BankLinkDto {
   const iban = normalizeIban(rawIban);
   const id = newId("bl");
+  const status = provider === "mock" || sealedCredentials ? "ACTIVE" : "NEEDS_CONSENT";
   tx(() => {
     db().prepare("DELETE FROM bank_links WHERE user_id = ?").run(userId);
-    db().prepare("INSERT INTO bank_links (id, user_id, provider, iban, status, created_at) VALUES (?, ?, ?, ?, 'ACTIVE', ?)")
-      .run(id, userId, provider, iban, nowIso());
+    db().prepare("INSERT INTO bank_links (id, user_id, provider, iban, status, credentials, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .run(id, userId, provider, iban, status, sealedCredentials ?? null, nowIso());
   });
   return toLink(db().prepare("SELECT * FROM bank_links WHERE id = ?").get(id) as Row);
+}
+
+function saveCredentials(linkId: string, sealed: string | null) {
+  db().prepare("UPDATE bank_links SET credentials = ?, status = ? WHERE id = ?")
+    .run(sealed, sealed ? "ACTIVE" : "NEEDS_CONSENT", linkId);
+}
+
+export function currentLink(userId: string): { provider: string; iban: string } | undefined {
+  return db().prepare("SELECT provider, iban FROM bank_links WHERE user_id = ?").get(userId) as { provider: string; iban: string } | undefined;
 }
 
 export function unlinkAccount(userId: string, id: string) {
@@ -93,8 +106,11 @@ export function unlinkAccount(userId: string, id: string) {
  * Finally auto-invest any newly allocated cash.
  */
 export async function syncBank(userId: string, now: Date = new Date()) {
-  const link = db().prepare("SELECT * FROM bank_links WHERE user_id = ? AND status = 'ACTIVE'").get(userId) as Row | undefined;
+  const link = db().prepare("SELECT * FROM bank_links WHERE user_id = ?").get(userId) as Row | undefined;
   if (!link) throw new ApiError("CONFLICT", "Link a bank account first");
+  if (link.status === "NEEDS_CONSENT") {
+    throw new ApiError("CONFLICT", "Connect your Kuveyt Türk account first (Codex → Bank → Connect).");
+  }
 
   const settings = getSettings(userId, now);
   const fetched = await bankProvider(link.provider as string).fetchTransactions(
@@ -104,6 +120,7 @@ export async function syncBank(userId: string, now: Date = new Date()) {
       since: link.last_sync_at ? new Date(link.last_sync_at as string) : null,
       monthlyIncomeMinor: settings.monthlyIncomeMinor,
       paydayDay: settings.paydayDay,
+      saveCredentials: (sealed) => saveCredentials(link.id as string, sealed),
     },
   );
 

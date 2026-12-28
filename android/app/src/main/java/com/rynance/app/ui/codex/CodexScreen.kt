@@ -22,10 +22,12 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -93,6 +95,13 @@ fun CodexScreen() {
     var confirmLogout by rememberSaveable { mutableStateOf(false) }
     var confirmUnlinkId by rememberSaveable { mutableStateOf<String?>(null) }
     MessageEffect(state.message, vm::messageShown)
+    val uriHandler = LocalUriHandler.current
+    LaunchedEffect(state.connectUrl) {
+        state.connectUrl?.let { url ->
+            runCatching { uriHandler.openUri(url) }
+            vm.connectUrlOpened()
+        }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -264,6 +273,7 @@ fun CodexScreen() {
                             }
                         },
                         onSync = vm::syncBank,
+                        onConnect = { gate.guard("Connect Kuveyt Türk", "Opens the bank login to approve read access") { vm.connectKuveytTurk() } },
                         onUnlink = { id -> confirmUnlinkId = id },
                     )
                 }
@@ -574,6 +584,7 @@ private fun BankCard(
     onIban: (String) -> Unit,
     onLink: () -> Unit,
     onSync: () -> Unit,
+    onConnect: () -> Unit,
     onUnlink: (String) -> Unit,
 ) {
     RuneCard(Modifier.fillMaxWidth()) {
@@ -586,7 +597,7 @@ private fun BankCard(
                 glyph = "⛓",
             )
         } else {
-            state.links.forEach { link -> BankLinkRow(link, state.syncing, state.linkBusy, onSync, onUnlink) }
+            state.links.forEach { link -> BankLinkRow(link, state.syncing, state.linkBusy, onSync, onConnect, onUnlink) }
         }
         Spacer(Modifier.height(10.dp))
         RuneLabel(if (state.links.isEmpty()) "Link an account" else "Replace link")
@@ -640,8 +651,10 @@ private fun BankLinkRow(
     syncing: Boolean,
     busy: Boolean,
     onSync: () -> Unit,
+    onConnect: () -> Unit,
     onUnlink: (String) -> Unit,
 ) {
+    val needsConsent = link.status.equals("NEEDS_CONSENT", ignoreCase = true)
     Column(Modifier.padding(vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -659,10 +672,26 @@ private fun BankLinkRow(
             color = MutedInk,
         )
         Spacer(Modifier.height(8.dp))
+        if (link.provider == BankProvider.KUVEYTTURK) {
+            GlowButton(
+                text = if (needsConsent) "Connect Kuveyt Türk" else "Reconnect",
+                onClick = onConnect,
+                loading = busy,
+                color = if (needsConsent) Jade else Brass,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                "Bank access lasts about a day; reconnect when sync asks you to.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MutedInk,
+                modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+            )
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             GlowButton(
                 text = "Sync",
                 onClick = onSync,
+                enabled = !needsConsent,
                 loading = syncing,
                 color = NeonCyan,
                 modifier = Modifier.weight(1f),

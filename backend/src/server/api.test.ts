@@ -144,6 +144,15 @@ describe("Rynance API end to end", () => {
     expect(unknown.status).toBe(400);
   });
 
+  it("keeps a Kuveyt Türk link inactive until the user consents", async () => {
+    const r = await call(links.POST, "POST", { provider: "kuveytturk", iban: TEST_IBAN });
+    expect(r.json.link.status).toBe("NEEDS_CONSENT");
+    const s = await call(sync.POST, "POST");
+    expect(s.status).toBe(409);
+    expect(s.json.error.message).toMatch(/Connect your Kuveyt Türk account/);
+    await call(links.POST, "POST", { provider: "mock", iban: TEST_IBAN }); // restore for later tests
+  });
+
   it("produces insights", async () => {
     const r = await call(insights.GET, "GET");
     expect(r.status).toBe(200);

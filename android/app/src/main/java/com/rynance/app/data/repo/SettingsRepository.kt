@@ -32,4 +32,7 @@ class SettingsRepository(
         call { it.createBankLink(CreateBankLinkRequest(provider, iban)) }.map { it.link }
 
     suspend fun unlinkBank(id: String): ApiResult<Boolean> = call { it.deleteBankLink(id) }.map { it.ok }
+
+    /** Bank login URL for the Kuveyt Türk consent flow; open it in the browser. */
+    suspend fun connectKuveytTurk(): ApiResult<String> = call { it.connectKuveytTurk() }.map { it.authorizeUrl }
 }
